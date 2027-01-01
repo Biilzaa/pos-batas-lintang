@@ -48,4 +48,7 @@ Buka `index.html` di browser. Tidak ada proses build. Butuh browser dengan WebGL
 | `js/scene.js` | Kamera CCTV |
 | `js/game.js` | Aturan, pelintas, meja, cerita, dan alur hari |
 | `css/style.css` | Tampilan |
-| `img/` | Benda, bahan, dan pemandangan hasil render path tracing (WebP, sekitar 1,5 MB) |
+| `img/` | Benda, bahan, dan pemandangan hasil render path tracing (WebP, sekitar 1 MB) |
+| `sw.js` | Simpanan berkas: kunjungan berikutnya lebih cepat dan bisa tanpa internet |
+
+Setiap mengubah berkas, naikkan angka `?v=` di `index.html` supaya pemain mendapat versi baru.

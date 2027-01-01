@@ -559,7 +559,11 @@
   function set(o, k, v) {
     const l = k in o.loc ? o.loc[k] : (o.loc[k] = gl.getUniformLocation(o.p, k));
     if (l === null) return;
-    if (k === 'uN') gl.uniform1i(l, 0); else if (typeof v === 'number') gl.uniform1f(l, v); else gl['uniform' + v.length + 'fv'](l, v);
+/* nilai yang sama tidak dikirim ulang ke GPU */
+    const c = (o.last ??= {})[k];
+    if (typeof v === 'number') { if (c === v) return; o.last[k] = v; if (k === 'uN') gl.uniform1i(l, 0); else gl.uniform1f(l, v); return; }
+    if (c && c.length === v.length) { let i = v.length; while (i-- && c[i] === v[i]); if (i < 0) return; }
+    o.last[k] = [...v]; gl['uniform' + v.length + 'fv'](l, v);
   }
   function upload(m) {
     const b = {};

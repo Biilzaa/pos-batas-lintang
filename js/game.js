@@ -1,4 +1,5 @@
 /* Logika permainan: data dunia, pembuatan pelintas, meja, keputusan, dan alur hari. */
+const VER = new URL(document.currentScript.src).search;
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
 
@@ -425,7 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cam.runner && cam.runner.x > 7) endRunner(false);
     cam.all = cam.all.filter(p => !(p.gone && !p.path.length));
   }
-  function drawCam(cv, w, h) { Scene.cctv(cv, w, h, { t: cam.t, dusk: dusk(), rain: rainy() ? 1 : 0, gate: cam.gate, alarm: cam.alarm > 0, people: cam.all }); }
+  function drawCam(cv, w, h) { if (window.Scene?.ready) Scene.cctv(cv, w, h, { t: cam.t, dusk: dusk(), rain: rainy() ? 1 : 0, gate: cam.gate, alarm: cam.alarm > 0, people: cam.all }); }
 
   /* ---------- Wajah ----------
      Setiap ekspresi dirender sekali menjadi potret diam, lalu dianimasikan dengan menempelkan
@@ -435,17 +436,22 @@ document.addEventListener('DOMContentLoaded', () => {
     normal: { smile: 0, brow: 0, sweat: 0 }, nervous: { smile: -.35, brow: .9, sweat: .8 }, happy: { smile: .8, brow: .25, sweat: 0 },
     angry: { smile: -.5, brow: -1, sweat: 0 }, shock: { smile: -.3, brow: 1.2, sweat: .6, open: .6 }
   };
-  const FACE = 640, EYES = [.24, .285, .52, .14], MOUTH = [.32, .455, .36, .19];
+  /* HP lemah langsung memakai mode ringan; yang lain pindah sendiri kalau laju gambarnya turun */
+  let lite = (navigator.deviceMemory || 8) <= 3;
+  const ringan = () => { lite = true; document.body.classList.add('ringan'); }; if (lite) ringan();
+  const loadFace = p => window.People?.ready ? People.load(p) : gfx.then(() => People.load(p));
+  const EYES = [.24, .285, .52, .14], MOUTH = [.32, .455, .36, .19];
   const PARTS = { l: [EYES, { gx: -.85 }], r: [EYES, { gx: .85 }], d: [EYES, { gx: .3, gy: -.6 }], c: [EYES, { blink: 1 }], h: [MOUTH, { open: .4 }], o: [MOUTH, { open: .85 }] };
-  let jobs = [];
+  let jobs = [], gfxOk, allOk; const gfx = new Promise(r => { gfxOk = r; }), everything = new Promise(r => { allOk = r; });
   function piece(src, [x, y, w, h]) {
+    const FACE = src.width;
     const cv = document.createElement('canvas'), W = cv.width = Math.round(w * FACE), H = cv.height = Math.round(h * FACE), c = cv.getContext('2d');
     c.drawImage(src, -Math.round(x * FACE), -Math.round(y * FACE)); c.globalCompositeOperation = 'destination-in'; c.scale(W / 2, H / 2);
     const g = c.createRadialGradient(1, 1, .68, 1, 1, 1); g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(0, 0, 2, 2); return cv;
   }
   /* mengantrekan potret: suasana utama lengkap lebih dulu, reaksi setelah cap menyusul */
   function portraits(model, first) {
-    const set = { model, first, m: {} }, pose = (m, o) => ({ gx: .04, yaw: .05, ...MOODS[m], ...o });
+    const FACE = lite ? 480 : 640, set = { model, first, m: {} }, pose = (m, o) => ({ gx: .04, yaw: .05, ...MOODS[m], ...o });
     const base = m => () => { set.m[m] ??= { base: People.still(model, FACE, pose(m)) }; };
     set.ensure = base(first); const add = f => jobs.push({ set, f });
     add(set.ensure);
@@ -457,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let talking = false;
   function drawPerson(now, dt) {
     const cv = $('person'), bw = cv.clientWidth, bh = cv.clientHeight; if (bw < 10) return;
-    const k = Math.min(devicePixelRatio || 1, 2, 1000 / Math.max(bw, bh)), W = Math.round(bw * k), H = Math.round(bh * k), c = cv.getContext('2d');
+    const k = Math.min(devicePixelRatio || 1, lite ? 1.4 : 2, 1000 / Math.max(bw, bh)), W = Math.round(bw * k), H = Math.round(bh * k), c = cv.getContext('2d');
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } else c.clearRect(0, 0, W, H);
     const set = look.set; if (!set) return;
     const s = now / 1000, nerv = T ? T.nerv : 0, d = look.slideTo - look.slide; look.fade = Math.min(1, look.fade + dt * 4);
@@ -479,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function hydrate(root) {
     root.querySelectorAll('canvas[data-face]').forEach(async cv => {
       const p = JSON.parse(cv.dataset.face); cv.removeAttribute('data-face');
-      const m = await People.load(p); People.render(m, 246, 306, {}, cv, 0, true); cv.closest('.pass')?.querySelector('.hantu').getContext('2d').drawImage(cv, 0, 0, 123, 153);
+      const m = await loadFace(p); People.render(m, 246, 306, {}, cv, 0, true); cv.closest('.pass')?.querySelector('.hantu').getContext('2d').drawImage(cv, 0, 0, 123, 153);
     });
     root.querySelectorAll('canvas[data-fp]').forEach(cv => { const [t, c] = cv.dataset.fp.split('|'); drawFinger(cv, t, c); });
   }
@@ -538,7 +544,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- Panel ---------- */
   function setStatus(t, cls = '') { const s = $('status'); s.textContent = t; s.className = cls; }
-  function gauge(id, v, bad) { const e = $(id); e.lastElementChild.textContent = v; e.classList.toggle('bad', !!bad); }
+  function gauge(id, v, bad) { const e = $(id), d = e.lastElementChild; if (d.textContent !== String(v)) d.textContent = v; e.classList.toggle('bad', !!bad); }
   const clockText = () => `${pad(G.min / 60)}:${pad(G.min % 60)}`;
   function updateHUD() {
     gauge('hud-date', fmt(dayDate(G.day)));
@@ -582,11 +588,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- Dokumen ---------- */
   let uid = 0;
-  const INK = (id, s = 1.5, f = .9) => `<filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="2" seed="${R(90)}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${s}" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="${R(90)}" result="m"/><feColorMatrix in="m" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.400 3.100" result="a"/><feComposite in="d" in2="a" operator="in"/></filter>`;
 
   function seal(star, word) {
     const i = 's' + (++uid), c = '#2a3c86';
-    return `<svg class="seal" viewBox="0 0 100 100"><defs>${INK(i + 'f', 1.3)}<path id="${i}a" d="M12 50a38 38 0 0 1 76 0"/><path id="${i}b" d="M8.500 50a41.500 41.500 0 0 0 83 0"/></defs><g filter="url(#${i}f)" fill="none" stroke="${c}"><circle cx="50" cy="50" r="47" stroke-width="2.600"/><circle cx="50" cy="50" r="32" stroke-width="1.400"/>
+    return `<svg class="seal" viewBox="0 0 100 100"><defs><path id="${i}a" d="M12 50a38 38 0 0 1 76 0"/><path id="${i}b" d="M8.500 50a41.500 41.500 0 0 0 83 0"/></defs><g fill="none" stroke="${c}"><circle cx="50" cy="50" r="47" stroke-width="2.600"/><circle cx="50" cy="50" r="32" stroke-width="1.400"/>
       <g fill="${c}" stroke="none" font-family="Barlow Condensed,sans-serif" font-weight="700" text-anchor="middle"><text font-size="12"><textPath href="#${i}a" startOffset="50%">IMIGRASI</textPath></text><text font-size="10.500"><textPath href="#${i}b" startOffset="50%">REPUBLIK NUSA</textPath></text><text x="50" y="67" font-size="14">${word}</text></g>
       <path d="M50 24l4.700 9.800 10.800 1.500-7.900 7.500 1.900 10.700L50 48.300l-9.500 5.200 1.900-10.700-7.900-7.500 10.800-1.500z" stroke-width="1.800" ${star ? `fill="${c}"` : ''}/></g></svg>`;
   }
@@ -613,7 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function oldStamps() {
     const list = [['PORT ELAN', '#7a2f5c'], ['DROVIK', '#2f4a7c'], ['AL HADI', '#1f6b4c'], ['CASTOR', '#94392a'], ['SERUNI', '#3a3f86'], ['ULMEN', '#3b3b3f']].sort(() => Math.random() - .5).slice(0, 2 + R(3)), i = 'c' + (++uid);
     const F = ['<rect x="3" y="3" width="94" height="54" rx="5"/><rect x="7" y="7" width="86" height="46" rx="2" stroke-width="1"/>', '<ellipse cx="50" cy="30" rx="47" ry="27"/><ellipse cx="50" cy="30" rx="42" ry="22" stroke-width="1"/>', '<path d="M16 3h68l13 27-13 27H16L3 30z"/>', '<path d="M3 3h94v54H3zM3 19h94M3 42h94"/>'];
-    return `<svg class="stamps" viewBox="0 0 292 126"><defs>${INK(i, 1.5, .8)}</defs><g filter="url(#${i})">` + list.map(([n, c], k) => `<g transform="translate(${8 + k * 66 + R(20)} ${14 + (k * 37) % 50 + R(12)}) rotate(${R(44) - 22} 50 30) scale(${.86 + Math.random() * .2})" fill="none" stroke="${c}" stroke-width="2.200" opacity="${(.34 + Math.random() * .3).toFixed(2)}">${F[(k + n.length) % 4]}<g fill="${c}" stroke="none" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700"><text x="50" y="17" font-size="9">${k % 2 ? 'KELUAR' : 'MASUK'}</text><text x="50" y="${33 + k % 2}" font-size="13.500">${pad(1 + R(28))} ${P(MONTHS).toUpperCase()} 40</text><text x="50" y="50" font-size="10">${n}</text></g></g>`).join('') + '</g></svg>';
+    return `<svg class="stamps" viewBox="0 0 292 126"><g>` + list.map(([n, c], k) => `<g transform="translate(${8 + k * 66 + R(20)} ${14 + (k * 37) % 50 + R(12)}) rotate(${R(44) - 22} 50 30) scale(${.86 + Math.random() * .2})" fill="none" stroke="${c}" stroke-width="2.200" opacity="${(.34 + Math.random() * .3).toFixed(2)}">${F[(k + n.length) % 4]}<g fill="${c}" stroke="none" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700"><text x="50" y="17" font-size="9">${k % 2 ? 'KELUAR' : 'MASUK'}</text><text x="50" y="${33 + k % 2}" font-size="13.500">${pad(1 + R(28))} ${P(MONTHS).toUpperCase()} 40</text><text x="50" y="50" font-size="10">${n}</text></g></g>`).join('') + '</g></svg>';
   }
   function buildPassport(d) {
     const c = COUNTRIES[d.nat], up = s => s.toUpperCase().replace(/\s+/g, '&lt;');
@@ -634,14 +639,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const head = (nat, org, title) => `<div class="kop">${emblem(nat)}<div><small>${org}</small><b>${title}</b></div></div>`;
   const buildPermit = (serial, r, sealSvg, fake) => `<div class="doc permit">${PRINT}${head(HOME, 'Imigrasi Nusa Lintang', 'Izin Masuk')}<div class="doc-body"><div class="no"><span>Formulir IM-2</span><span>No. ${serial}</span></div>${kolom(r)}<div class="permit-foot"><div class="ttd">${sign('Direktur')}<small>Pejabat penerbit</small><div class="barcode"></div></div><div data-k="i_seal" data-label="Cap izin">${sealSvg}</div></div></div>${uvLayer(!fake)}</div>`;
   const buildWork = (name, sector, exp, photo) => `<div class="doc work">${PRINT}<div class="doc-head"><span>Kartu Kerja</span><small>Nusa Lintang</small></div><div class="kartu"><div class="kartu-foto">${faceTag(photo)}</div><dl>${[['Nama', name], ['Bidang', sector], ['Sponsor', 'PT Lintang Karya'], ['Berlaku', exp]].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl></div><i class="holo">${emblem(HOME)}</i><div class="lan"></div>${uvLayer(true)}</div>`;
-  const buildVax = (name, date) => { const i = 'k' + (++uid); return `<div class="doc vax"><div class="vax-top"><svg viewBox="0 0 40 40"><path d="M15 3h10v12h12v10H25v12H15V25H3V15h12z"/></svg><div><b>Kartu Vaksinasi</b><small>Sertifikat internasional</small></div></div><div class="doc-body"><div class="isi"><small>Nama pemegang</small><p>${name}</p></div><table><tr><th>Vaksin</th><th>Tanggal</th><th>Kode</th></tr><tr><td>Demam Lembah</td><td class="tulis" data-k="v_date" data-label="Tanggal vaksin">${date}</td><td class="stiker">DL-${41 + R(40)}A</td></tr><tr><td></td><td></td><td></td></tr></table>${sign('Dokter')}<small class="dok">Petugas medis</small><svg class="clinic" viewBox="0 0 100 100"><defs>${INK(i, 1.6, .8)}<path id="${i}a" d="M13 50a37 37 0 0 1 74 0"/></defs><g filter="url(#${i})" fill="none" stroke="#2b3f92" stroke-width="2.400"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="31" stroke-width="1.300"/><g fill="#2b3f92" stroke="none"><path d="M45 34h10v9h9v10h-9v9H45v-9h-9V43h9z"/><text font-size="11" font-weight="700" font-family="Barlow Condensed,sans-serif" text-anchor="middle"><textPath href="#${i}a" startOffset="50%">KLINIK PERBATASAN</textPath></text></g></g></svg></div></div>`; };
+  const buildVax = (name, date) => { const i = 'k' + (++uid); return `<div class="doc vax"><div class="vax-top"><svg viewBox="0 0 40 40"><path d="M15 3h10v12h12v10H25v12H15V25H3V15h12z"/></svg><div><b>Kartu Vaksinasi</b><small>Sertifikat internasional</small></div></div><div class="doc-body"><div class="isi"><small>Nama pemegang</small><p>${name}</p></div><table><tr><th>Vaksin</th><th>Tanggal</th><th>Kode</th></tr><tr><td>Demam Lembah</td><td class="tulis" data-k="v_date" data-label="Tanggal vaksin">${date}</td><td class="stiker">DL-${41 + R(40)}A</td></tr><tr><td></td><td></td><td></td></tr></table>${sign('Dokter')}<small class="dok">Petugas medis</small><svg class="clinic" viewBox="0 0 100 100"><defs><path id="${i}a" d="M13 50a37 37 0 0 1 74 0"/></defs><g fill="none" stroke="#2b3f92" stroke-width="2.400"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="31" stroke-width="1.300"/><g fill="#2b3f92" stroke="none"><path d="M45 34h10v9h9v10h-9v9H45v-9h-9V43h9z"/><text font-size="11" font-weight="700" font-family="Barlow Condensed,sans-serif" text-anchor="middle"><textPath href="#${i}a" startOffset="50%">KLINIK PERBATASAN</textPath></text></g></g></svg></div></div>`; };
   const buildCustoms = (list, name) => `<div class="doc customs">${head(HOME, 'Bea Cukai Nusa Lintang', 'Deklarasi Barang')}<div class="doc-body"><div class="isi"><small>1. Nama pelintas</small><p>${name}</p></div><div class="isi garis"><small>2. Isi koper, tulis semua barang</small><p data-k="d_list" data-label="Deklarasi barang">${list}</p></div><div class="janji"><small>Saya menyatakan isian ini benar.</small>${sign(name)}</div></div></div>`;
   const buildAfis = t => `<div class="doc afis">${head(HOME, 'Laboratorium Identifikasi', 'Sidik Jari')}<div class="doc-body"><div class="pair"><div data-k="fp_id" data-label="Sidik di loket"><canvas data-fp="${t.fpType}|${t.fpCode}"></canvas>Di loket<br><span class="mono">${t.fpCode}</span></div><div><canvas data-fp="${t.refType}|${t.refCode}"></canvas>Arsip paspor<br><span class="mono">${t.refCode}</span></div></div></div></div>`;
   const buildMissing = (name, k) => `<div class="doc none" data-k="${k}" data-label="${name} tidak ada"><p>${name} tidak diserahkan.</p></div>`;
 
   function decisionMark(type, reason, pos) {
     const i = 'm' + (++uid), date = fmt(dayDate(G.day)).toUpperCase(), c = { ok: '#1f6a45', tolak: '#a02a1f', tahan: '#43307a' }[type], w = { ok: 'DISETUJUI', tolak: 'DITOLAK', tahan: 'DITAHAN' }[type];
-    return `<div class="mark" style="${pos}transform:rotate(${-(3 + R(9))}deg)"><svg viewBox="0 0 190 84" width="172" height="76"><defs>${INK(i, 2.2, .7)}</defs><g filter="url(#${i})" fill="none" stroke="${c}"><rect x="4" y="4" width="182" height="76" rx="${type === 'ok' ? 12 : 3}" stroke-width="5"/><path d="M12 58H178" stroke-width="2"/><g fill="${c}" stroke="none" font-family="Barlow Condensed,sans-serif" font-weight="700" text-anchor="middle"><text x="95" y="47" font-size="38">${w}</text><text x="95" y="73" font-size="13">POS 04  ${date}</text></g></g></svg>${reason ? `<em>${reason}</em>` : ''}</div>`;
+    return `<div class="mark" style="${pos}transform:rotate(${-(3 + R(9))}deg)"><svg viewBox="0 0 190 84" width="172" height="76"><g fill="none" stroke="${c}"><rect x="4" y="4" width="182" height="76" rx="${type === 'ok' ? 12 : 3}" stroke-width="5"/><path d="M12 58H178" stroke-width="2"/><g fill="${c}" stroke="none" font-family="Barlow Condensed,sans-serif" font-weight="700" text-anchor="middle"><text x="95" y="47" font-size="38">${w}</text><text x="95" y="73" font-size="13">POS 04  ${date}</text></g></g></svg>${reason ? `<em>${reason}</em>` : ''}</div>`;
   }
 
   /* ---------- Membuat pelintas ---------- */
@@ -730,7 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = { story, bad, forgot, hidden, name, sex, nat, person, photo, boothH, boothW, fpCode: liveCode, fpType: liveType, refCode: fpCode, refType: fpType, docs, pairs, answers, bag, nerv,
       bribe: !story && !!bad && l >= 2 && Math.random() < .22, asked: {}, checked: {}, hinted: '', fpDone: false, scanned: false, found: false, confronted: false, done: false };
     /* wajah dihitung lebih dulu selagi pemain memeriksa orang sebelumnya */
-    t.ready = Promise.all([People.load(person), People.load(photo)]).then(([m]) => { t.face = portraits(m, t.nerv > .5 ? 'nervous' : 'normal'); });
+    t.ready = Promise.all([loadFace(person), loadFace(photo)]).then(([m]) => { t.face = portraits(m, t.nerv > .5 ? 'nervous' : 'normal'); });
     return t;
   }
   function prepareNext() {
@@ -832,10 +837,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function addDoc(html, { x, y, slot, delay = 20 } = {}) {
     const box = document.createElement('div'); box.innerHTML = html.trim(); const el = box.firstElementChild;
-    table.append(el); el.style.zIndex = ++Z; el._rot = +(Math.random() * 2.6 - 1.3).toFixed(2); el.style.setProperty('--lp', `${R(100)}% ${R(100)}%`); hydrate(el);
+    const H = table.clientHeight; table.append(el); el.style.zIndex = ++Z; el._rot = +(Math.random() * 2.6 - 1.3).toFixed(2); el.style.setProperty('--lp', `${R(100)}% ${R(100)}%`); hydrate(el);
     const drop = () => { if (!el.isConnected) return; if (x === undefined) { const m = el._home || (el._home = null, layout(docsOnDesk()).get(el)); setPos(el, m[0], m[1]); } else setPos(el, x, y); };
     if (slot) {
-      el.style.opacity = 0; el._x = -el.offsetWidth; el._y = Math.round(table.clientHeight * .34); transform(el);
+      el.style.opacity = 0; el._x = -320; el._y = Math.round(H * .34); el.style.transform = `translate3d(-420px,${el._y}px,0)`;
       later(() => { el.classList.add('entering'); el.style.opacity = 1; drop(); sfx('slide'); later(() => el.classList.remove('entering'), 440); }, delay);
     } else drop();
     renderTabs(); return el;
@@ -912,7 +917,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const docs = [...t.docs];
     if (t.story?.note) docs.push(`<div class="doc note"><p>${t.story.note}</p></div>`);
     if (t.bribe) docs.push('<div class="doc env"><p>Rp40 rb. “Tolong dilancarkan.”</p><div class="acts"><button data-bribe="take">Ambil</button><button data-bribe="no">Kembalikan</button></div></div>');
-    const els = docs.map((h, i) => addDoc(h, { slot: true, delay: 620 + i * 130 }));
+    /* satu kertas per giliran supaya layar tidak macet saat semua surat dibuat */
+    const els = [], t0 = performance.now();
+    docs.forEach((h, i) => later(() => { if (T === t && !t.done) els.push(addDoc(h, { slot: true, delay: Math.max(20, 620 + i * 130 - (performance.now() - t0)) })); }, 20 + i * 70));
     later(() => tidyInto(els), 600);
     later(() => { if (T === t) speak(t.story ? t.story.hello : P(t.nerv > .5 ? HELLO_NERV : HELLO)); }, 700);
     setStatus(G.day === 1 && G.done === 0 ? 'Periksa paspornya, lalu beri cap.' : 'Periksa dokumen, lalu beri cap.');
@@ -935,7 +942,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!T || T.done || T.asked[k]) return;
     if (k === 'topi') {
       const t = T; t.asked.topi = true; $('ask-menu').hidden = true; finishTyping(); logLine('me').textContent = 'Anda: Tolong lepas topinya.'; spend(3);
-      return People.load({ ...t.person, hat: 0 }).then(m => { if (T !== t || t.done) return; jobs = jobs.filter(j => j.set !== t.face); t.face = portraits(m, look.set.first); t.face.ensure(); look.set = t.face; t.person = { ...t.person, hat: 0 }; speak(t.nerv > .5 ? 'Harus, ya? Baiklah.' : 'Oh, maaf. Silakan.'); });
+      return loadFace({ ...t.person, hat: 0 }).then(m => { if (T !== t || t.done) return; jobs = jobs.filter(j => j.set !== t.face); t.face = portraits(m, look.set.first); t.face.ensure(); look.set = t.face; t.person = { ...t.person, hat: 0 }; speak(t.nerv > .5 ? 'Harus, ya? Baiklah.' : 'Oh, maaf. Silakan.'); });
     }
     const q = QUESTIONS.find(x => x[0] === k); T.asked[k] = true; $('ask-menu').hidden = true;
     finishTyping(); logLine('me').textContent = `Anda: ${q[1]}`; spend(5); tip('ask');
@@ -1173,7 +1180,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="mode-2">${m('relaxed', 'Santai', 'Tanpa jam dan tagihan')}${m('endless', 'Tanpa batas', best.day ? `Rekor hari ${best.day}` : 'Semua aturan aktif')}${m('extreme', 'Ekstrem', 'Jam dua kali lebih cepat')}${m('help', 'Panduan', 'Cara memeriksa')}</div></div>`, [], 'home');
     $('dlg').querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
       initAudio(); sfx('switch'); const k = b.dataset.mode; if (k === 'help') return help(home);
-      G = k === 'cont' ? s : freshState(k === 'extreme' ? 'endless' : k, k === 'extreme' ? 'extreme' : 'normal'); startDay();
+      G = k === 'cont' ? s : freshState(k === 'extreme' ? 'endless' : k, k === 'extreme' ? 'extreme' : 'normal'); whenReady(startDay);
     }));
   }
   /* hujan di menu: garis-garis tipis di atas lukisan malam */
@@ -1182,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const k = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k), c = cv.getContext('2d'); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } else c.clearRect(0, 0, w, h);
     c.lineWidth = k;
-    for (let b = 0; b < 3; b++) { c.strokeStyle = `rgba(205,225,245,${.10 + b * .07})`; c.beginPath(); drops.forEach((d, i) => { if (i % 3 !== b) return; d[1] += dt * d[2] * 1.9; if (d[1] > 1.05) { d[1] = -.08; d[0] = Math.random() * 1.05; } const x = d[0] * w, y = d[1] * h, l = h * .05 * d[2]; c.moveTo(x, y); c.lineTo(x - l * .09, y + l); }); c.stroke(); }
+    for (let b = 0; b < 3; b++) { c.strokeStyle = `rgba(205,225,245,${.10 + b * .07})`; c.beginPath(); drops.forEach((d, i) => { if (i % 3 !== b || lite && i > 64) return; d[1] += dt * d[2] * 1.9; if (d[1] > 1.05) { d[1] = -.08; d[0] = Math.random() * 1.05; } const x = d[0] * w, y = d[1] * h, l = h * .05 * d[2]; c.moveTo(x, y); c.lineTo(x - l * .09, y + l); }); c.stroke(); }
   }
   function help(back) {
     paused = true;
@@ -1249,7 +1256,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.closest('[data-peta]')) { mapBig = !mapBig; renderRulebook(); if (mapBig) { const g = document.querySelector('.peta-geser'); g.scrollLeft = (g.scrollWidth - g.clientWidth) * .4; } return sfx('paper'); }
     const a = e.target.closest('[data-ask]'); if (a) return ask(a.dataset.ask);
     if (!e.target.closest('#ask-menu,#btn-ask')) $('ask-menu').hidden = true;
-    const mc = e.target.closest('[data-mapc]'); if (mc && !inspOn) { mapSel = mc.dataset.mapc; const y = $('rb-body').scrollTop; const gx = document.querySelector('.peta-geser')?.scrollLeft || 0; renderRulebook(); $('rb-body').scrollTop = y; const g2 = document.querySelector('.peta-geser'); if (g2) g2.scrollLeft = gx; return sfx('paper'); }
+    const mc = e.target.closest('[data-mapc]'); if (mc && !inspOn) { mapSel = mc.dataset.mapc; document.querySelectorAll('#rb-body [data-mapc]').forEach(e => e.classList.toggle(e.matches('.kota') ? 'on' : 'active', e.dataset.mapc === mapSel)); return sfx('paper'); }
     const br = e.target.closest('[data-bribe]');
     if (br) { if (T?.done) return; if (br.dataset.bribe === 'take') { G.cash += 40; G.sus++; setStatus('Rp40 rb masuk ke saku Anda.', 'err'); sfx('coin'); } else { setStatus('Amplop dikembalikan.', 'ok'); sfx('paper'); } br.closest('.doc').remove(); renderTabs(); return updateHUD(); }
     if (inspOn && T && !T.done && !paused) { const el = e.target.closest('[data-k]'); if (el) pick(el); }
@@ -1292,10 +1299,12 @@ document.addEventListener('DOMContentLoaded', () => {
   new ResizeObserver(() => { if (!table.clientWidth) return; table.querySelectorAll('.doc').forEach(d => setPos(d, d._x || 0, d._y || 0)); if (!$('rulebook').hidden) setPos($('rulebook'), $('rulebook')._x || 0, $('rulebook')._y || 0); if (uvOn) moveUv(uvPos.x, uvPos.y); }).observe(table);
 
   /* ---------- Putaran utama ---------- */
-  let last = performance.now(), jobAt = 0, faceAt = 0, camAt = 0, minute = -1, pulseAt = 0;
+  let slow = 0, seenF = 0, last = performance.now(), jobAt = 0, faceAt = 0, camAt = 0, minute = -1, pulseAt = 0;
   function loop(now) {
     requestAnimationFrame(loop);
-    const dt = clamp((now - last) / 1000, 0, .05); last = now; const rain = $('hujan');
+    const gap = now - last, dt = clamp(gap / 1000, 0, .05); last = now;
+    /* 2 detik dengan lebih dari sepertiga gambar terlambat berarti HP kewalahan */
+    if (!lite && warm && gap < 400) { seenF++; if (gap > 26) slow++; if (seenF >= 120) { if (slow > 42) ringan(); seenF = slow = 0; } } const rain = $('hujan');
     /* satu potret per jeda supaya gerak di layar tidak tersendat */
     if (jobs.length && now - jobAt > 90 && !drag && !stampDrag) { try { jobs.shift().f(); } catch (err) { console.error(err); } jobAt = performance.now(); }
     if (rain) { if (!calm || !rain.width) drawRain(rain, dt); return; }
@@ -1309,21 +1318,54 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!cam.runner && !dark.on && cam.runAt.length && G.min > cam.runAt[0]) { cam.runAt.shift(); startRunner(); }
       if (Math.floor(G.min) !== minute) { minute = Math.floor(G.min); updateHUD(); if (G.min >= 960 && !T && !calling) return endDay(); }
     }
-    if (now - camAt > 125 && !dark.on) { camAt = now; const c = $('cam'); drawCam(c, 400, 300); $('cam-time').textContent = `${clockText()}:${pad(G.min % 1 * 60)}`; }
-    if (now - faceAt > 30 && (look.set || look.drawn)) { drawPerson(now, Math.min(.1, (now - faceAt) / 1000)); faceAt = now; look.drawn = !!look.set; }
+    if (now - camAt > (lite ? 250 : 125) && !dark.on) { camAt = now; const c = $('cam'); drawCam(c, 400, 300); $('cam-time').textContent = `${clockText()}:${pad(G.min % 1 * 60)}`; }
+    if (now - faceAt > (lite ? 46 : 30) && (look.set || look.drawn)) { drawPerson(now, Math.min(.1, (now - faceAt) / 1000)); faceAt = now; look.drawn = !!look.set; }
     if (G.upgrades.pulse && T && now > pulseAt) { pulseAt = now + 900; $('phys-tag').innerHTML = `${T.boothH} cm  ${T.boothW} kg<br>${Math.round(68 + T.nerv * 52 + Math.random() * 6)} denyut`; }
   }
 
-  /* ---------- Menyalakan pos ---------- */
-  (async () => {
-    const bar = (t, p) => { $('boot-msg').textContent = t; $('boot-bar').style.width = p + '%'; };
-    try {
-      bar('Menyalakan lampu loket', 15);
-      if (!(await People.init())) throw 0;
-      await Scene.init();
-      const art = ['kayu', 'kulit', 'kertas', 'beton', 'aula', 'trim', 'loket', 'crt', 'alas', 'key_krem', 'key_hijau', 'key_merah', 'key_hitam', 'key_kuning', 'cap_ok', 'cap_tolak', 'cap_tahan', 'buku', 'telepon', 'kopi', 'lusuh', 'pengaman', 'peta', innerWidth < innerHeight ? 'malam_hp' : 'malam']; let got = 0;
-      await Promise.all(art.map(n => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => { bar('Menata meja', 30 + ++got / art.length * 65); r(); }; i.src = `img/${n}.webp`; })));
-      bar('Membuka pos', 100); updateHUD(); home(); requestAnimationFrame(loop); $('boot').classList.add('done');
-    } catch (err) { if (err) console.error(err); $('boot-msg').textContent = 'Browser ini tidak menyediakan WebGL. Aktifkan akselerasi perangkat keras atau buka di Chrome, Edge, atau Firefox terbaru.'; }
+  /* ---------- Menyalakan pos ----------
+     Menu tampil lebih dulu. Mesin wajah, CCTV, dan gambar meja menyusul di belakang layar
+     selagi pemain membaca menu, lalu ditunggu hanya kalau hari dimulai sebelum semuanya siap. */
+  const bar = (t, p) => { $('boot-msg').textContent = t; $('boot-bar').style.transform = `scaleX(${p / 100})`; };
+  const image = n => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(i); i.src = `img/${n}.webp`; });
+  const script = n => new Promise((r, x) => { const e = document.createElement('script'); e.src = `js/${n}.js${VER}`; e.onload = r; e.onerror = x; document.head.append(e); });
+  const wait = ms => new Promise(r => setTimeout(r, ms)), idle = () => new Promise(r => (window.requestIdleCallback || (f => setTimeout(f, 60)))(() => r(), { timeout: 300 }));
+  let booted = false, warm = false, got = 0;
+  const ART = ['kertas', 'kayu', 'aula', 'trim', 'loket', 'beton', 'crt', 'kulit', 'alas', 'key_krem', 'key_hijau', 'key_merah', 'surat', 'pengaman', 'aus', 'cap_ok', 'cap_tolak', 'cap_tahan', 'buku', 'telepon', 'kopi'];
+  /* menjalankan f setelah semua siap; kalau belum, layar pembuka tampil lagi dengan kemajuannya */
+  function whenReady(f) {
+    if (booted) return f();
+    $('boot').classList.remove('done'); const show = setInterval(() => bar('Menata meja', 15 + got / (ART.length + 2) * 85), 100);
+    everything.then(() => { clearInterval(show); bar('Membuka pos', 100); $('boot').classList.add('done'); f(); }, () => clearInterval(show));
+  }
+  const menu = (async () => {
+    bar('Menyiapkan pos', 35);
+    await Promise.all([image(innerWidth < innerHeight ? 'malam_hp' : 'malam'), image('key_hitam'), image('key_kuning'), Promise.race([document.fonts ? document.fonts.load('40px Staatliches').catch(() => {}) : 0, wait(700)])]);
+    bar('Membuka pos', 100); updateHUD(); home(); requestAnimationFrame(loop); $('boot').classList.add('done'); await wait(450);
   })();
+  (async () => {
+    await menu; const art = ART.map(n => image(n).then(() => got++));
+    try {
+      await script('people'); await idle();
+      if (!(await People.init())) throw 0; got++;
+      await script('scene'); if (!(await Scene.init())) throw 0; got++; gfxOk();
+    } catch (err) {
+      if (err) console.error(err);
+      $('boot').classList.remove('done'); bar('Browser ini tidak menyediakan WebGL. Aktifkan akselerasi perangkat keras atau buka di Chrome, Edge, atau Firefox terbaru.', 0); return;
+    }
+    await Promise.all(art); document.body.classList.remove('awal'); allOk(); booted = true;
+    /* pemanasan: gambar pertama tiap shader selalu lambat, jadi dilakukan di sini, bukan saat orang pertama datang */
+    for (const p of [{ seed: 63.1, s: 0, hc: 0, h: 1, oc: 0, b: 2, g: 1, hat: 1, sex: 'L' }, { seed: 310, s: 1, hc: 2, h: 1, oc: 5, b: 0, g: 0, hat: 0, sex: 'P' }]) {
+      const m = await People.load(p); await idle(); People.still(m, 120, {}); await idle(); People.render(m, 123, 153, {}, document.createElement('canvas'), 0, true); await idle();
+    }
+    drawCam(document.createElement('canvas'), 400, 300);
+    /* surat contoh yang nyaris tak terlihat, supaya browser menyiapkan efek kertasnya sekarang */
+    const d = dayDate(1), box = document.createElement('div'); box.className = 'panas';
+    for (const h of [buildPassport({ nat: 'Veloria', name: 'Arga Halim', sex: 'L', no: 'VK000000', dob: '', city: 'Castor', photo: makeTraits('L'), exp: fmt(d), h: 170, w: 60, fp: '' }), buildPermit('', [], seal(1, 'LINTANG'), false), buildWork('', '', '', makeTraits('L')), buildVax('', ''), buildCustoms('', 'Arga')]) {
+      box.innerHTML = h; document.body.append(box); await wait(90); box.remove(); await idle();
+    }
+    image('peta'); await wait(1500); warm = true;
+  })();
+  /* kunjungan berikutnya dibuka dari simpanan, termasuk saat tanpa internet */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('sw'))) addEventListener('load', () => navigator.serviceWorker.register('sw.js' + VER).catch(() => {}));
 });

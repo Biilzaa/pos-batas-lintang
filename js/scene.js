@@ -51,7 +51,7 @@
     vec2 q=uv-.5;col*=1.-dot(q,q)*.95;
     gl_FragColor=vec4(col,1.);}`;
 
-  let prog, box, ball, limb;
+  let prog, box, ball, limb, ready = false, uVP;
   function mesh(P, N, I) {
     const b = { P: gl.createBuffer(), N: gl.createBuffer(), I: gl.createBuffer(), n: I.length };
     gl.bindBuffer(gl.ARRAY_BUFFER, b.P); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
@@ -80,8 +80,8 @@
     /* silinder berujung bulat, sedikit mengecil ke bawah: kaki, lengan, dan jas */
     const LP = [], LN = [];
     for (let i = 0; i < Q.length; i += 3) { const y = Math.sign(Q[i + 1]) * Math.pow(Math.abs(Q[i + 1]), .55), r = Math.hypot(Q[i], Q[i + 2]), k = r > 1e-4 ? Math.pow(r, .28) / r * (.90 + .10 * y) : 0; LP.push(Q[i] * k, y, Q[i + 2] * k); LN.push(Q[i], Q[i + 1] * Math.abs(Q[i + 1]), Q[i + 2]); }
-    limb = mesh(LP, LN, J);
-    return true;
+    limb = mesh(LP, LN, J); uVP = gl.getUniformLocation(prog.p, 'uVP');
+    return (ready = true);
   }
 
   const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -96,7 +96,7 @@
 
   /* s: { t, dusk, rain, gate (0-1), alarm, people: [{x,z,dir,step,coat,skin,bag,h,guard}] } */
   function cctv(target, w, h, s) {
-    if (!prog || gl.isContextLost()) return;
+    if (!ready || gl.isContextLost()) return;
     const eye = [3.9 + Math.sin(s.t * .05) * .05, 4.7, 8.6], at = [-.9, .55, -.5];
     gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
     const k = Math.min(1, Math.max(0, (s.dusk - .3) / .45)), q = Math.min(1, Math.max(0, (s.dusk - .72) / .28));
@@ -104,7 +104,7 @@
     gl.clearColor(...sky, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog.p); gl.disableVertexAttribArray(2);
     const U = (k, v) => set(prog, k, v), vp = viewProj(eye, at, .74, w / h);
-    gl.uniformMatrix4fv(gl.getUniformLocation(prog.p, 'uVP'), false, vp);
+    gl.uniformMatrix4fv(uVP, false, vp);
     U('uN', 0); U('uCam', eye); U('uT', s.t); U('uDusk', s.dusk); U('uRain', s.rain); U('uAlarm', s.alarm ? 1 : 0); U('uRes', [w, h]);
     let cur = null;
     const D = (b, pos, scl, col, mat = 0, ry = 0, rx = 0, piv = 0) => {
@@ -160,5 +160,5 @@
     if (p.bag) D(box, at(.36, .34, .02), [.09, .24, .17], [.17, .12, .08], 0, ry);
   }
 
-  window.Scene = { init, cctv };
+  window.Scene = { init, cctv, get ready() { return ready; } };
 })();
