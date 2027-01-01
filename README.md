@@ -1,26 +1,51 @@
-# 🛂 Pos Batas Lintang (PLBN Sektor-04)
+# Pos Batas Lintang
 
-Game simulasi pemeriksaan dokumen imigrasi & forensik perbatasan bergaya taktil (*Papers, Please*-inspired) berbahasa Indonesia. Dapat dimainkan langsung di browser **HP (Android / iPhone)** maupun **Laptop / PC** tanpa instalasi.
+Simulasi petugas imigrasi di pos perbatasan, terinspirasi *Papers, Please*. Periksa paspor, baca gelagat pelintas, awasi CCTV, lalu putuskan siapa yang boleh lewat. Berbahasa Indonesia dan jalan langsung di browser HP atau laptop tanpa instalasi.
 
-## ▶️ Mainkan Langsung
-Buka melalui GitHub Pages:
-👉 **[https://biilzaa.github.io/pos-batas-lintang/](https://biilzaa.github.io/pos-batas-lintang/)**
+**Mainkan:** https://biilzaa.github.io/pos-batas-lintang/
 
----
+## Cara bermain
 
-## 🎯 Cara Bermain Singkat
-1. **📢 Panggil Pelintas:** Dokumen akan meluncur masuk dari lubang loket di sisi kiri meja. Geser dokumen dari bagian mana saja, gunakan **🗂️ Rapikan** agar tertata, atau ketuk **🔍** untuk memperbesar tulisan kecil.
-2. **📖 Cek Buku Pedoman:** Buka buku pedoman di kiri bawah meja untuk memeriksa aturan aktif hari ini, **Peta Kota** resmi tiap negara, contoh **Cap Asli**, dan **Daftar Buronan**.
-3. **🔍 Cocokkan & Alat Forensik:**
-   - **🔍 Cocokkan:** Ketuk 2 data untuk membandingkannya (hijau = cocok, merah = ditemukan pelanggaran + bonus **Rp10 rb** & membuka **🗣️ Konfrontasi!**).
-   - **🔦 Lampu UV-365nm:** Geser lensa UV langsung di atas Izin Masuk untuk memeriksa benang pengaman pendar.
-   - **🖐️ Sidik Jari (AFIS) & ☢️ X-Ray Dual-Energy:** Pindai biometrik pelintas dan isi koper untuk membongkar pemalsuan identitas maupun penyelundupan.
-4. **◀ Beri Cap Keputusan:** Buka baki **◀ CAP** di kanan meja, lalu ketuk atau **seret langsung** cap ke halaman Paspor:
-   - 🟢 **SETUJUI:** Semua dokumen lengkap, asli, dan sah.
-   - 🔴 **TOLAK:** Pelanggaran administratif (kedaluwarsa, kota salah, nama/nomor/tujuan beda, dokumen wajib kurang, atau warga negara yang sedang diblokir).
-   - 🟣 **TAHAN:** Kejahatan/pemalsuan berat (wajah/fisik/sidik jari palsu, cap Izin Masuk palsu, bawa barang selundupan, atau masuk Daftar Buronan).
+1. **Panggil** pelintas. Dokumennya keluar dari celah di kiri meja. Geser kertas untuk menata, ketuk dua kali untuk memperbesar. Di HP, ketuk nama dokumen di atas meja.
+2. **Periksa** dengan Buku Pedoman: aturan hari ini, peta kota, contoh cap asli, dan daftar buronan.
+3. **Cocokkan** dua data yang janggal. Bukti menambah Rp10 rb dan membuka tombol Desak.
+4. **Beri cap.** Ketuk capnya, atau seret ke paspor.
+5. **Kejar target harian** di koran untuk bonus gaji.
 
-## 🕹️ Mode Permainan
-- **📖 Mode Kampanye (7 Hari):** Belajar bertahap dari aturan dasar hingga alat forensik lengkap, tagihan harian keluarga, & toko upgrade loket. *(Direkomendasikan untuk pemula)*
-- **🛡️ Mode Santai:** Tanpa batas waktu jam shift & bebas denda untuk berlatih dengan tenang.
-- **♾️ Mode Tanpa Batas (Standar & Ekstrem):** Seluruh aturan dan alat aktif sejak Hari 1 untuk mengejar rekor hari tertinggi.
+| Cap | Kapan dipakai |
+| --- | --- |
+| Setujui | Semua surat lengkap, asli, dan sesuai |
+| Tolak | Surat kurang, kedaluwarsa, atau datanya berbeda |
+| Tahan | Identitas palsu, cap palsu, barang selundupan, atau buronan |
+
+## Alat
+
+- **Tanya:** tujuan, lama tinggal, tanggal lahir, dan isi koper. Jawaban tercatat dan bisa dicocokkan dengan dokumen.
+- **Gelagat:** orang yang gugup menghindari tatapan, sering berkedip, dan berkeringat. Itu petunjuk, bukan bukti.
+- **Lampu UV, sidik jari, X-ray:** memakan waktu kerja, pakai saat curiga.
+- **CCTV:** kalau ada yang menerobos lajur 2, tekan Alarm.
+- **Daftar periksa:** aturan di Buku Pedoman tercentang sendiri saat datanya dicocokkan.
+- **Petunjuk:** angkat telepon merah atau buka Buku Pedoman. Biayanya Rp10 rb per pelintas.
+- **Listrik padam:** mulai hari 3, sidik jari dan X-ray bisa mati. Engkol genset sampai penuh.
+
+## Mode
+
+- **Kampanye:** tujuh hari dengan tokoh bersambung. Keputusan Anda muncul di koran besoknya dan menentukan akhir cerita.
+- **Santai:** tanpa jam kerja dan tanpa tagihan.
+- **Tanpa batas:** semua aturan sejak awal, ada versi ekstrem.
+
+## Tombol
+
+`Spasi` panggil, `B` pedoman, `I` cocokkan, `U` lampu UV, `R` rapikan, `L` lampu meja, `T` tanya, `A` alarm, `C` baki cap, `G` engkol genset, `H` telepon pengawas, `1` `2` `3` setujui, tolak, tahan, `P` jeda, `F` layar penuh.
+
+## Menjalankan di komputer sendiri
+
+Buka `index.html` di browser. Tidak ada proses build. Butuh browser dengan WebGL.
+
+| Berkas | Isi |
+| --- | --- |
+| `js/people.js` | Wajah: bentuk dihitung di Web Worker, tiap ekspresi digambar sekali dengan WebGL |
+| `js/scene.js` | Kamera CCTV |
+| `js/game.js` | Aturan, pelintas, meja, cerita, dan alur hari |
+| `css/style.css` | Tampilan |
+| `img/` | Benda, bahan, dan pemandangan hasil render path tracing (WebP, sekitar 1,5 MB) |
