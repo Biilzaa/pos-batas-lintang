@@ -24,7 +24,7 @@ Simulasi petugas imigrasi di pos perbatasan, terinspirasi *Papers, Please*. Peri
 - **Gelagat:** orang yang gugup menghindari tatapan, sering berkedip, dan berkeringat. Itu petunjuk, bukan bukti.
 - **Lampu UV, sidik jari, X-ray:** memakan waktu kerja, pakai saat curiga.
 - **CCTV:** kalau ada yang menerobos lajur 2, tekan Alarm.
-- **Daftar periksa:** aturan di Buku Pedoman tercentang sendiri saat datanya dicocokkan.
+- **Catatan aturan:** setelah dua data dicocokkan, nomor aturannya dilingkari pena dengan tulisan sesuai atau tidak cocok.
 - **Petunjuk:** angkat telepon merah atau buka Buku Pedoman. Biayanya Rp10 rb per pelintas.
 - **Listrik padam:** mulai hari 3, sidik jari dan X-ray bisa mati. Engkol genset sampai penuh.
 

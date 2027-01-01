@@ -479,7 +479,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function hydrate(root) {
     root.querySelectorAll('canvas[data-face]').forEach(async cv => {
       const p = JSON.parse(cv.dataset.face); cv.removeAttribute('data-face');
-      const m = await People.load(p); People.render(m, 246, 306, {}, cv, 0, true);
+      const m = await People.load(p); People.render(m, 246, 306, {}, cv, 0, true); cv.closest('.pass')?.querySelector('.hantu').getContext('2d').drawImage(cv, 0, 0, 123, 153);
     });
     root.querySelectorAll('canvas[data-fp]').forEach(cv => { const [t, c] = cv.dataset.fp.split('|'); drawFinger(cv, t, c); });
   }
@@ -590,16 +590,20 @@ document.addEventListener('DOMContentLoaded', () => {
       <g fill="${c}" stroke="none" font-family="Barlow Condensed,sans-serif" font-weight="700" text-anchor="middle"><text font-size="12"><textPath href="#${i}a" startOffset="50%">IMIGRASI</textPath></text><text font-size="10.500"><textPath href="#${i}b" startOffset="50%">REPUBLIK NUSA</textPath></text><text x="50" y="67" font-size="14">${word}</text></g>
       <path d="M50 24l4.700 9.800 10.800 1.500-7.900 7.500 1.900 10.700L50 48.300l-9.500 5.200 1.900-10.700-7.900-7.500 10.800-1.500z" stroke-width="1.800" ${star ? `fill="${c}"` : ''}/></g></svg>`;
   }
-  const SCRIBBLE = ['M3 15C10 2 14 2 13 12S22 4 27 9s6 4 11-2 7 8 13 3 9-3 15-4', 'M4 12c5-12 12-9 8 2s10-9 14-3-2 9 6 2 9 3 15-1 8 4 19-3', 'M3 9c9-5 13 8 7 9S17 2 24 6s-1 12 7 5 5 6 12 0 14 3 23-5'];
-  const sign = () => `<span class="sign"><svg viewBox="0 0 70 20"><path d="${P(SCRIBBLE)}"/></svg></span>`;
+  const SCRIBBLE = ['M3 15C10 2 14 2 13 12S22 4 27 9s6 4 11-2 7 8 13 3 9-3 15-4', 'M4 12c5-12 12-9 8 2s10-9 14-3-2 9 6 2 9 3 15-1 8 4 19-3', 'M3 9c9-5 13 8 7 9S17 2 24 6s-1 12 7 5 5 6 12 0 14 3 23-5', 'M5 16C3 4 12 0 12 8s-8 9-3 4 12-6 14-2 5 3 8-1 3 7 8 3 8-8 10-3 6 3 13-1M8 18c16-3 34-4 52-3', 'M4 6c8-6 15-2 9 5S4 17 9 11 23 2 26 7s-5 8 1 6 7-8 11-4 1 7 7 3 9-5 20-6'];
+  /* tanda tangan mengikuti nama, jadi orang yang sama selalu menulis bentuk yang sama */
+  const sign = n => `<span class="sign"><svg viewBox="0 0 70 20"><path d="${n ? SCRIBBLE[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % SCRIBBLE.length] : P(SCRIBBLE)}"/></svg></span>`;
   const rows = r => `<dl>${r.map(([l, v, k, lb, m]) => `<dt>${l}</dt><dd class="${m ? 'm' : ''}"${k ? ` data-k="${k}" data-label="${lb || l}"` : ''}>${v}</dd>`).join('')}</dl>`;
 
-  /* Guilloche: jalinan garis halus seperti pada kertas berharga. */
-  function guilloche(col, a = 7, b = 3) {
-    let d = '';
-    for (let k = 0; k < 7; k++) { for (let t = 0; t <= 200; t++) { const u = t / 200 * Math.PI * 2, r = 34 + 7 * k + 13 * Math.sin(u * a + k * .5), x = 110 + r * Math.cos(u) * 1.25, y = 76 + r * Math.sin(u) * .86 + 4 * Math.sin(u * b); d += (t ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } }
-    return `<div class="guil"><svg viewBox="0 0 220 152" preserveAspectRatio="xMidYMid slice"><path d="${d}" fill="none" stroke="${col}" stroke-width=".6"/></svg></div>`;
-  }
+  const LAUREL = [-1, 1].map(m => Array.from({ length: 9 }, (_, i) => { const a = (.10 + i * .105) * Math.PI, x = 50 + m * 38 * Math.sin(a), y = 50 + 38 * Math.cos(a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3" ry="7.500" transform="rotate(${(m * (a * -57.3 + 62)).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }).join('')).join('');
+  const CHARGE = {
+    [HOME]: '<path d="M50 20l7.600 17.800 19.300 1.700-14.600 12.700 4.400 18.900L50 61.100 33.300 71.100l4.400-18.900-14.600-12.700 19.300-1.700z"/>',
+    Veloria: '<path d="M47 33h6v34c7-1 12-5 14-11l-5 1 8-12 5 13-4-1c-3 12-12 18-21 21-9-3-18-9-21-21l-4 1 5-13 8 12-5-1c2 6 7 10 14 11zM38 36h24v5H38z"/><circle cx="50" cy="26" r="5.500" fill="none" stroke="currentColor" stroke-width="3.500"/>',
+    Kestrana: '<path d="M50 24c4 0 6 3 6 6l5 3-5 1c0 3 1 4 3 5 7-1 13-6 19-14-1 9-3 15-7 20l4-1c-3 6-7 10-11 12l3 1c-4 4-8 6-11 6l5 12-6-3-5 6-5-6-6 3 5-12c-3 0-7-2-11-6l3-1c-4-2-8-6-11-12l4 1c-4-5-6-11-7-20 6 8 12 13 19 14 2-1 3-2 3-5-1-6 1-10 6-10z"/>',
+    Dumara: '<path d="M62 27a26 26 0 1 0 8 37 21 21 0 1 1-8-37z"/><path d="M63 37l3 7.500 8 .600-6.100 5.200 1.900 7.800-6.800-4.200-6.800 4.200 1.900-7.800-6.100-5.200 8-.600z"/>'
+  };
+  const emblem = n => `<svg class="emb" viewBox="0 0 100 100" fill="currentColor">${LAUREL}${CHARGE[n]}</svg>`;
+  const PRINT = '<div class="guil"></div>';
   function uvLayer(real) {
     if (!real) return '<div class="uv" style="background:rgba(96,120,255,.55)"></div>';
     const c = ['#6dff9c', '#5fe3ff', '#ffe66b']; let h = '';
@@ -607,8 +611,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<div class="uv"><svg viewBox="0 0 220 200" preserveAspectRatio="xMidYMid slice" fill="none" style="filter:drop-shadow(0 0 3px #4dff8c)">${h}<g stroke="#7dffa6" stroke-width="2"><circle cx="110" cy="100" r="44"/><path d="M110 64l11 23 25 3.500-18.500 17.500 4.500 25-22-12-22 12 4.500-25L74 90.500 99 87z" fill="rgba(125,255,166,.35)"/></g></svg></div>`;
   }
   function oldStamps() {
-    const list = [['PORT ELAN', '#7a2f5c'], ['DROVIK', '#37507c'], ['AL HADI', '#2f6b52'], ['CASTOR', '#8a3a2d'], ['SERUNI', '#3a3f86']].sort(() => Math.random() - .5).slice(0, R(3) + (G.day > 1 ? 1 : 0));
-    return list.map(([n, c], i) => `<div class="oldstamp${i % 2 ? ' r' : ''}" style="color:${c};left:${150 + i * 34 + R(14)}px;top:${20 + (i * 31) % 50 + R(10)}px;transform:rotate(${R(40) - 20}deg)">${n}<br>${pad(1 + R(28))} ${P(MONTHS)} 40</div>`).join('');
+    const list = [['PORT ELAN', '#7a2f5c'], ['DROVIK', '#2f4a7c'], ['AL HADI', '#1f6b4c'], ['CASTOR', '#94392a'], ['SERUNI', '#3a3f86'], ['ULMEN', '#3b3b3f']].sort(() => Math.random() - .5).slice(0, 2 + R(3)), i = 'c' + (++uid);
+    const F = ['<rect x="3" y="3" width="94" height="54" rx="5"/><rect x="7" y="7" width="86" height="46" rx="2" stroke-width="1"/>', '<ellipse cx="50" cy="30" rx="47" ry="27"/><ellipse cx="50" cy="30" rx="42" ry="22" stroke-width="1"/>', '<path d="M16 3h68l13 27-13 27H16L3 30z"/>', '<path d="M3 3h94v54H3zM3 19h94M3 42h94"/>'];
+    return `<svg class="stamps" viewBox="0 0 292 126"><defs>${INK(i, 1.5, .8)}</defs><g filter="url(#${i})">` + list.map(([n, c], k) => `<g transform="translate(${8 + k * 66 + R(20)} ${14 + (k * 37) % 50 + R(12)}) rotate(${R(44) - 22} 50 30) scale(${.86 + Math.random() * .2})" fill="none" stroke="${c}" stroke-width="2.200" opacity="${(.34 + Math.random() * .3).toFixed(2)}">${F[(k + n.length) % 4]}<g fill="${c}" stroke="none" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700"><text x="50" y="17" font-size="9">${k % 2 ? 'KELUAR' : 'MASUK'}</text><text x="50" y="${33 + k % 2}" font-size="13.500">${pad(1 + R(28))} ${P(MONTHS).toUpperCase()} 40</text><text x="50" y="50" font-size="10">${n}</text></g></g>`).join('') + '</g></svg>';
   }
   function buildPassport(d) {
     const c = COUNTRIES[d.nat], up = s => s.toUpperCase().replace(/\s+/g, '&lt;');
@@ -616,19 +621,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const m1 = `P&lt;${c.code}${up(l)}&lt;&lt;${up(f)}${'&lt;'.repeat(Math.max(0, 30 - l.length - f.length))}`, m2 = `${d.no}&lt;${1 + R(9)}${c.code}${d.sex}${'&lt;'.repeat(18)}0${R(9)}`;
     const F = (l, v, k, lb, cls = '', w = '') => `<div class="${w}"><dt>${l}</dt><dd class="${cls}"${k ? ` data-k="${k}" data-label="${lb}"` : ''}>${v}</dd></div>`;
     return `<div class="doc pass" style="--cov:${c.col};--pg:${c.page}">
-      <div class="pg visa">${guilloche(c.col, 5, 2)}<span class="ttl">Visa</span>${oldStamps()}</div>
-      <div class="pg data">${guilloche(c.col)}
-        <div class="pass-top"><span>${c.full}</span><small>Paspor</small></div>
-        <div class="pass-grid"><div class="pass-photo" data-k="p_photo" data-label="Foto paspor">${faceTag(d.photo)}</div>
-          <div class="f">${F('Nama', d.name, 'p_name', 'Nama paspor', '', 'w')}${F('Lahir', d.dob, 'p_dob', 'Tanggal lahir')}${F('Kelamin', d.sex)}${F('Negara', d.nat, 'p_nat', 'Negara paspor')}${F('Diterbitkan di', d.city, 'p_city', 'Kota penerbit')}${F('Nomor', d.no, 'p_no', 'Nomor paspor', 'm')}${F('Berlaku s.d.', d.exp, 'p_exp', 'Masa berlaku')}${lvl() >= 2 ? F('Fisik', `${d.h}cm ${d.w}kg`, 'p_phys', 'Fisik paspor') : ''}${lvl() >= 3 ? F('Sidik jari', `${d.fp}`, 'p_fp', 'Kode sidik paspor', 'm') : ''}</div></div>
+      <div class="pg visa">${PRINT}${emblem(d.nat)}<span class="ttl">Visa</span><span class="hal">${6 + R(20)}</span>${oldStamps()}</div>
+      <div class="pg data">${PRINT}
+        <div class="pass-top">${emblem(d.nat)}<span>${c.full}</span><small>Paspor<i>P ${c.code}</i></small></div>
+        <div class="pass-grid"><div class="pass-photo" data-k="p_photo" data-label="Foto paspor">${faceTag(d.photo)}<i class="holo">${emblem(d.nat)}</i></div>
+          <div class="f"><canvas class="hantu" width="123" height="153"></canvas>${F('Nama', d.name, 'p_name', 'Nama paspor', '', 'w')}${F('Lahir', d.dob, 'p_dob', 'Tanggal lahir')}${F('Kelamin', d.sex)}${F('Negara', d.nat, 'p_nat', 'Negara paspor')}${F('Diterbitkan di', d.city, 'p_city', 'Kota penerbit')}${F('Nomor', d.no, 'p_no', 'Nomor paspor', 'm')}${F('Berlaku s.d.', d.exp, 'p_exp', 'Masa berlaku')}${lvl() >= 2 ? F('Fisik', `${d.h}cm ${d.w}kg`, 'p_phys', 'Fisik paspor') : ''}${lvl() >= 3 ? F('Sidik jari', `${d.fp}`, 'p_fp', 'Kode sidik paspor', 'm') : ''}</div></div>
         <div class="mrz">${m1}<br>${m2}</div>${uvLayer(true)}</div>
-    </div>`;
+      <i class="jahit"></i></div>`;
   }
-  const buildPermit = (serial, r, sealSvg, fake) => `<div class="doc permit">${guilloche('#1d4a45', 9, 4)}<div class="doc-head"><span>Izin Masuk</span><small>Republik Nusa Lintang</small></div><div class="doc-body"><div class="no"><span>No. ${serial}</span></div>${rows(r)}<div class="permit-foot"><div>${sign()}<div class="barcode"></div></div><div data-k="i_seal" data-label="Cap izin">${sealSvg}</div></div></div>${uvLayer(!fake)}</div>`;
-  const buildWork = (name, sector, exp) => `<div class="doc work"><div class="doc-head"><span>Kartu Kerja</span><small>Nusa Lintang</small></div><div class="doc-body">${rows([['Nama', name], ['Bidang', sector], ['Sponsor', 'PT Lintang Karya'], ['Berlaku', exp]])}</div><div class="lan"></div>${uvLayer(true)}</div>`;
-  const buildVax = (name, date) => `<div class="doc vax"><div class="doc-head"><span>Kartu Vaksinasi</span><small>Internasional</small></div><div class="doc-body">${rows([['Nama', name], ['Vaksin', 'Demam Lembah'], ['Kode', `DL-${41 + R(40)}A`, '', '', 1], ['Tanggal', date, 'v_date', 'Tanggal vaksin']])}<span class="clinic">Klinik Perbatasan</span></div></div>`;
-  const buildCustoms = list => `<div class="doc customs"><div class="doc-head"><span>Deklarasi Barang</span><small>Bea Cukai</small></div><div class="doc-body">${rows([['Isi koper', list, 'd_list', 'Deklarasi barang']])}${sign()}</div></div>`;
-  const buildAfis = t => `<div class="doc afis"><div class="doc-head"><span>Perbandingan Sidik Jari</span></div><div class="doc-body"><div class="pair"><div data-k="fp_id" data-label="Sidik di loket"><canvas data-fp="${t.fpType}|${t.fpCode}"></canvas>Di loket<br><span class="mono">${t.fpCode}</span></div><div><canvas data-fp="${t.refType}|${t.refCode}"></canvas>Arsip paspor<br><span class="mono">${t.refCode}</span></div></div></div></div>`;
+  /* baris formulir bernomor: label tercetak kecil, isi diketik di dalam kotak */
+  const kolom = r => `<dl class="form">${r.map(([l, v, k, lb, m, w], i) => `<div class="${w || ''}"><dt>${i + 1}. ${l}</dt><dd class="${m ? 'm' : ''}"${k ? ` data-k="${k}" data-label="${lb || l}"` : ''}>${v}</dd></div>`).join('')}</dl>`;
+  const head = (nat, org, title) => `<div class="kop">${emblem(nat)}<div><small>${org}</small><b>${title}</b></div></div>`;
+  const buildPermit = (serial, r, sealSvg, fake) => `<div class="doc permit">${PRINT}${head(HOME, 'Imigrasi Nusa Lintang', 'Izin Masuk')}<div class="doc-body"><div class="no"><span>Formulir IM-2</span><span>No. ${serial}</span></div>${kolom(r)}<div class="permit-foot"><div class="ttd">${sign('Direktur')}<small>Pejabat penerbit</small><div class="barcode"></div></div><div data-k="i_seal" data-label="Cap izin">${sealSvg}</div></div></div>${uvLayer(!fake)}</div>`;
+  const buildWork = (name, sector, exp, photo) => `<div class="doc work">${PRINT}<div class="doc-head"><span>Kartu Kerja</span><small>Nusa Lintang</small></div><div class="kartu"><div class="kartu-foto">${faceTag(photo)}</div><dl>${[['Nama', name], ['Bidang', sector], ['Sponsor', 'PT Lintang Karya'], ['Berlaku', exp]].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl></div><i class="holo">${emblem(HOME)}</i><div class="lan"></div>${uvLayer(true)}</div>`;
+  const buildVax = (name, date) => { const i = 'k' + (++uid); return `<div class="doc vax"><div class="vax-top"><svg viewBox="0 0 40 40"><path d="M15 3h10v12h12v10H25v12H15V25H3V15h12z"/></svg><div><b>Kartu Vaksinasi</b><small>Sertifikat internasional</small></div></div><div class="doc-body"><div class="isi"><small>Nama pemegang</small><p>${name}</p></div><table><tr><th>Vaksin</th><th>Tanggal</th><th>Kode</th></tr><tr><td>Demam Lembah</td><td class="tulis" data-k="v_date" data-label="Tanggal vaksin">${date}</td><td class="stiker">DL-${41 + R(40)}A</td></tr><tr><td></td><td></td><td></td></tr></table>${sign('Dokter')}<small class="dok">Petugas medis</small><svg class="clinic" viewBox="0 0 100 100"><defs>${INK(i, 1.6, .8)}<path id="${i}a" d="M13 50a37 37 0 0 1 74 0"/></defs><g filter="url(#${i})" fill="none" stroke="#2b3f92" stroke-width="2.400"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="31" stroke-width="1.300"/><g fill="#2b3f92" stroke="none"><path d="M45 34h10v9h9v10h-9v9H45v-9h-9V43h9z"/><text font-size="11" font-weight="700" font-family="Barlow Condensed,sans-serif" text-anchor="middle"><textPath href="#${i}a" startOffset="50%">KLINIK PERBATASAN</textPath></text></g></g></svg></div></div>`; };
+  const buildCustoms = (list, name) => `<div class="doc customs">${head(HOME, 'Bea Cukai Nusa Lintang', 'Deklarasi Barang')}<div class="doc-body"><div class="isi"><small>1. Nama pelintas</small><p>${name}</p></div><div class="isi garis"><small>2. Isi koper, tulis semua barang</small><p data-k="d_list" data-label="Deklarasi barang">${list}</p></div><div class="janji"><small>Saya menyatakan isian ini benar.</small>${sign(name)}</div></div></div>`;
+  const buildAfis = t => `<div class="doc afis">${head(HOME, 'Laboratorium Identifikasi', 'Sidik Jari')}<div class="doc-body"><div class="pair"><div data-k="fp_id" data-label="Sidik di loket"><canvas data-fp="${t.fpType}|${t.fpCode}"></canvas>Di loket<br><span class="mono">${t.fpCode}</span></div><div><canvas data-fp="${t.refType}|${t.refCode}"></canvas>Arsip paspor<br><span class="mono">${t.refCode}</span></div></div></div></div>`;
   const buildMissing = (name, k) => `<div class="doc none" data-k="${k}" data-label="${name} tidak ada"><p>${name} tidak diserahkan.</p></div>`;
 
   function decisionMark(type, reason, pos) {
@@ -697,14 +705,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (bad === 'noizin' || forgot === 'noizin') { docs.push(buildMissing('Izin Masuk', 'noizin')); if (forgot) hidden = d; } else docs.push(d);
     }
     if (l >= 3 && !isHome && why === 'Bekerja') {
-      const d = buildWork(name, P(['Medis', 'Logistik', 'Konstruksi']), fmt(addDays(today, 400)));
+      const d = buildWork(name, P(['Medis', 'Logistik', 'Konstruksi']), fmt(addDays(today, 400)), photo);
       if (bad === 'nowork' || forgot === 'nowork') { docs.push(buildMissing('Kartu Kerja', 'nowork')); if (forgot) hidden = d; } else docs.push(d);
     }
     if (l >= 4 && !isHome) {
       const d = buildVax(name, bad === 'vax' ? `${pad(1 + R(28))} ${P(MONTHS)} ${2036 + R(4)}` : fmt(addDays(today, -(20 + R(250)))));
       if (forgot === 'novax') { docs.push(buildMissing('Kartu Vaksinasi', 'novax')); hidden = d; } else docs.push(d);
     }
-    if (l >= 4) docs.push(buildCustoms(good.join(', ')));
+    if (l >= 4) docs.push(buildCustoms(good.join(', '), name));
 
     const pairs = {
       exp: [['today','p_exp'],['r_exp','p_exp']], city: [['p_city','c_' + nat],['p_city','c_' + other],['p_nat','p_city'],['r_city','p_city']],
@@ -730,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
     nextT = generate(s && G.done + (T && !T.done ? 1 : 0) === s.at && !(s.id === 'mira2' && G.story.mira !== 'ok') ? s : null);
   }
 
-  /* ---------- Daftar periksa: aturan tercentang sendiri saat datanya dicocokkan ---------- */
+  /* ---------- Catatan pemeriksaan: aturan diberi catatan pena setelah datanya dicocokkan ---------- */
   const RULE_OF = { p_exp: 'r_exp', p_city: 'r_city', p_photo: 'r_face', i_name: 'r_izin', i_no: 'r_izin', noizin: 'r_izin', p_phys: 'r_phys', win_phys: 'r_phys', say_dob: 'r_dob', i_seal: 'r_seal', nowork: 'r_work', say_why: 'r_lie', say_stay: 'r_lie', fp_id: 'r_fp', v_date: 'r_vax', novax: 'r_vax', scan: 'r_item', scan0: 'r_item', r_ban: 'r_ban', c_Kestrana: 'r_ban', wanted: 'r_w' };
   const WHERE = { exp: 'r_exp', city: 'r_city', face: 'r_face', noizin: 'r_izin', num: 'r_izin', name: 'r_izin', dob: 'r_dob', phys_h: 'r_phys', phys_w: 'r_phys', seal: 'r_seal', lie: 'r_lie', stay: 'r_lie', nowork: 'r_work', fp_bad: 'r_fp', vax: 'r_vax', novax: 'r_vax', item: 'r_item', ban: 'r_ban', wanted: 'r_w' };
   function tick(keys, ok) {
@@ -749,24 +757,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- Buku pedoman ---------- */
   const act = a => `<span class="act ${a}">${a === 'ok' ? 'Setujui' : a === 'tolak' ? 'Tolak' : 'Tahan'}</span>`;
+  /* garis pantai dan batas negara sama persis dengan gambar img/peta.webp */
+  const LAND = {'Veloria': '16.0,18.0 22.4,14.6 30.6,14.2 38.2,14.7 44.9,13.2 52.1,12.2 59.9,12.0 67.3,11.3 74.2,9.7 81.5,9.1 88.3,8.0 96.3,8.0 104.2,8.0 111.9,8.9 119.2,8.0 127.1,8.0 135.3,8.0 142.8,8.0 150.2,8.1 158.7,9.0 164.9,11.5 170.9,13.9 174.8,18.1 176.2,25.5 176.8,32.7 181.5,38.2 184.3,45.0 185.1,52.2 187.7,59.2 187.3,66.4 189.2,73.6 187.5,80.7 186.0,88.0 181.3,90.5 176.3,91.9 171.3,93.9 167.2,97.3 163.3,100.7 158.8,103.6 154.6,106.8 149.4,108.2 144.4,110.0 139.6,112.2 133.2,111.4 124.7,110.2 116.1,110.3 107.6,110.6 99.5,110.1 90.7,111.1 82.0,111.7 73.4,109.5 65.9,104.8 57.5,103.0 48.8,103.3 45.3,102.5 43.5,100.9 42.0,99.2 40.0,98.0 38.8,96.0 37.4,94.0 35.8,92.1 35.7,89.8 34.7,87.6 34.0,85.3 33.2,83.2 30.8,82.9 28.8,81.5 26.8,80.2 24.7,79.0 23.2,77.2 22.1,75.1 20.6,73.3 18.9,71.8 16.8,70.7 15.2,69.0 13.6,67.2 13.4,64.5 14.2,61.9 15.4,59.5 15.8,56.8 14.9,54.2 12.6,52.8 10.6,50.9 9.0,48.7 8.7,45.9 7.8,43.5 8.7,41.7 10.4,39.6 12.7,38.2 14.0,35.9 15.2,33.3 14.8,30.6 15.8,28.2 16.1,25.6 15.8,23.1 15.8,20.5', 'Kestrana': '172.0,15.1 180.7,13.6 189.5,12.6 197.3,13.0 207.0,14.0 216.5,13.3 226.0,13.1 234.6,12.6 243.6,13.9 252.5,14.1 261.2,15.5 270.1,15.6 279.7,15.3 288.7,17.9 296.8,18.8 305.5,15.9 314.6,15.7 323.6,15.3 332.5,15.8 341.5,16.3 350.4,16.8 358.9,20.9 363.0,22.9 362.0,27.2 359.8,31.0 358.2,35.1 354.8,37.7 353.3,41.1 352.8,45.4 355.5,48.9 354.9,53.3 354.1,57.2 355.0,61.4 358.0,64.4 360.2,67.9 361.4,71.6 362.4,75.8 362.2,79.9 360.9,83.9 360.8,88.1 362.6,91.9 363.4,95.9 364.9,99.6 363.1,102.3 354.8,104.7 346.8,108.0 339.2,112.4 330.8,114.3 322.0,115.5 313.3,115.7 304.5,115.9 296.2,112.9 287.5,113.0 278.9,114.2 271.2,110.3 262.5,107.4 253.5,106.7 245.0,103.5 237.3,99.4 229.4,95.4 220.5,96.7 211.4,97.5 203.5,93.3 194.5,91.8 186.0,88.0 187.5,80.7 189.2,73.6 187.3,66.4 187.7,59.2 185.1,52.2 184.3,45.0 181.5,38.2 176.8,32.7 176.2,25.5 174.8,18.1', [HOME]: '46.0,104.0 54.6,103.6 63.3,103.4 70.8,108.0 79.1,111.0 87.7,111.0 96.6,110.7 104.9,109.4 113.4,111.2 121.9,110.0 130.5,110.5 137.8,111.8 143.0,111.0 147.8,108.8 153.0,107.6 157.8,105.2 161.9,101.9 165.7,98.3 169.9,94.9 174.5,92.3 179.7,91.1 184.4,88.7 191.5,90.8 200.3,93.0 208.4,96.9 217.5,97.0 226.6,96.6 235.1,97.3 243.1,101.1 250.4,106.5 259.6,106.6 268.4,108.9 276.0,114.0 276.5,122.3 278.4,130.1 278.3,138.5 274.1,145.9 273.2,154.5 271.6,161.6 266.7,168.2 264.0,175.9 261.3,183.6 258.2,191.1 255.2,197.6 250.5,199.9 245.3,199.7 241.2,202.9 237.4,206.2 232.6,207.5 228.0,205.5 223.4,203.1 218.6,201.2 213.4,200.7 208.7,203.2 203.6,203.8 198.8,203.4 193.8,202.9 188.8,203.1 183.9,202.0 179.4,200.3 174.8,202.0 170.1,203.4 167.4,207.7 163.3,211.2 158.0,212.0 153.3,209.9 147.8,209.4 142.9,211.6 137.9,212.1 133.3,214.8 129.5,214.5 125.1,211.8 119.8,212.0 114.7,211.6 109.9,213.3 105.1,212.4 99.9,210.9 94.7,212.4 89.8,211.3 84.8,210.0 80.1,208.2 76.4,204.3 73.3,200.6 70.4,196.6 67.6,192.2 63.2,189.3 63.0,185.2 61.8,181.0 60.4,177.1 58.8,173.3 56.3,170.1 54.9,166.2 56.1,162.1 54.8,158.0 52.7,154.4 50.9,150.6 48.7,147.0 48.9,142.9 48.9,138.6 50.5,134.6 49.9,130.2 46.8,127.0 45.9,122.9 46.0,118.8 46.1,114.8 44.4,110.9 46.0,106.9', 'Dumara': '276.0,114.0 284.8,114.3 293.3,112.2 301.9,114.2 310.4,116.2 319.2,116.3 327.8,114.3 336.5,113.8 344.2,109.3 352.3,106.4 360.4,103.3 364.4,102.9 362.8,108.1 359.8,112.2 356.2,116.2 353.5,120.9 353.5,126.4 354.7,131.4 354.9,136.6 356.6,141.7 357.2,146.8 355.4,151.9 357.9,156.6 361.4,160.4 364.1,165.1 365.5,170.3 364.9,175.6 365.6,180.9 364.8,186.2 362.4,190.9 362.2,195.7 362.1,200.5 362.0,206.0 356.4,205.6 351.1,206.6 346.2,204.7 342.1,201.0 337.1,198.7 333.5,194.8 329.8,190.6 324.7,188.3 319.5,186.9 314.1,185.9 308.9,184.3 304.0,181.4 298.3,180.6 293.5,182.7 287.6,183.3 281.8,183.4 276.9,185.6 271.8,187.4 266.6,189.2 262.9,193.5 257.8,195.4 258.2,191.1 261.3,183.6 264.0,175.9 266.7,168.2 271.6,161.6 273.2,154.5 274.1,145.9 278.3,138.5 278.4,130.1 276.5,122.3'};
+  const CITY = [[44,64,'Port Elan'],[122,62,'Miral'],[88,88,'Castor'],[204,60,'Drovik'],[298,64,'Ulmen'],[252,90,'Sarkov'],[82,160,'Batas Raya'],[192,162,'Seruni'],[126,188,'Tanjung Arum'],[290,143,'Al Hadi'],[322,161,'Qasimah'],[296,177,'Bandar Nur']];
+  let mapBig = false;
   function mapHtml(l) {
-    const reg = [['Veloria', '16,18 172,14 186,88 136,112 46,104 14,68', '#a9bccb'], ['Kestrana', '172,14 362,20 366,102 276,114 186,88', '#d3a9a2'], [HOME, '46,104 136,112 186,88 276,114 256,196 158,212 62,188', '#b2c4a4'], ['Dumara', '276,114 366,102 362,206 256,196', '#dcc797']];
-    const city = [[44,64,'Port Elan'],[122,62,'Miral'],[88,88,'Castor'],[204,60,'Drovik'],[298,64,'Ulmen'],[252,90,'Sarkov'],[82,160,'Batas Raya'],[192,162,'Seruni'],[126,188,'Tanjung Arum'],[290,150,'Al Hadi'],[282,171,'Qasimah'],[276,191,'Bandar Nur']];
-    const i = 'map' + (++uid);
-    return `<svg viewBox="0 0 380 226"><defs><filter id="${i}" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="4"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter></defs>
-      <g filter="url(#${i})"><rect x="-20" y="-20" width="420" height="270" fill="#c6d3d6"/>${reg.map(([n, p, c]) => `<polygon class="map-country${mapSel === n ? ' active' : ''}" data-mapc="${n}" data-k="c_${n}" data-label="Peta ${n}" points="${p}" fill="${c}" stroke="#4a463b" stroke-width="1.200"/>`).join('')}<path d="M30 40q40 20 70 10t60 30M210 30q30 30 20 60M70 130q50 10 70 40t60 20M300 120q20 30 10 80" fill="none" stroke="#7fa0ac" stroke-width="1.600"/></g>
-      <g font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#2f2c24" text-anchor="middle" opacity=".8" pointer-events="none"><text x="98" y="42">Veloria</text><text x="268" y="42">Kestrana</text><text x="150" y="140">Nusa Lintang</text><text x="318" y="131">Dumara</text></g>
-      <g font-family="Barlow,sans-serif" font-weight="600" font-size="10.500" fill="#1f1d18" pointer-events="none">${city.map(([x, y, n]) => `<circle cx="${x}" cy="${y}" r="2.200"/><text x="${x + 5}" y="${y + 3.5}">${n}</text>`).join('')}</g>
-      <g transform="translate(186 103)" pointer-events="none"><rect x="-4" y="-4" width="8" height="8" fill="#a33226" transform="rotate(45)"/><text x="9" y="4" font-family="Barlow,sans-serif" font-weight="700" font-size="10.500" fill="#a33226">Pos 04</text></g></svg>
-      ${Object.entries(COUNTRIES).map(([c, v]) => `<div class="rule" data-mapc="${c}" data-k="c_${c}" data-label="Kota ${c}"><b>${c}</b> ${c === 'Kestrana' && l >= 5 ? act('tolak') : ''}<br>${v.cities.join(', ')}</div>`).join('')}`;
+    const halo = 'paint-order="stroke" stroke="#f6edd2" stroke-linejoin="round"', capital = ['Port Elan', 'Drovik', 'Batas Raya', 'Al Hadi'];
+    const tick = Array.from({ length: 20 }, (_, i) => `<path d="M${i * 19} 2h19M${i * 19} 224h19" stroke="${i % 2 ? '#2b2a26' : '#f3ead2'}"/>`).join('') + Array.from({ length: 12 }, (_, i) => `<path d="M2 ${i * 19}v19M378 ${i * 19}v19" stroke="${i % 2 ? '#2b2a26' : '#f3ead2'}"/>`).join('');
+    return `<div class="peta${mapBig ? ' besar' : ''}"><div class="peta-geser"><svg viewBox="0 0 380 226"><image href="img/peta.webp" width="380" height="226"/>
+      ${Object.entries(LAND).map(([n, p]) => `<polygon class="map-country${mapSel === n ? ' active' : ''}" data-mapc="${n}" data-k="c_${n}" data-label="Peta ${n}" points="${p}"/>`).join('')}
+      <g pointer-events="none"><g stroke-width="3">${tick}</g>
+      <g font-family="Old Standard TT,serif" font-weight="700" font-size="17" fill="#2a1c10" text-anchor="middle" ${halo} stroke-width="3" stroke-opacity=".7"><text x="92" y="39" textLength="76">Veloria</text><text x="278" y="38" textLength="92">Kestrana</text><text x="146" y="134" textLength="128">Nusa Lintang</text><text x="322" y="127" textLength="66">Dumara</text></g>
+      <g font-family="Old Standard TT,serif" font-style="italic" font-size="11" fill="#1f4660"><text x="6" y="152">Laut</text><text x="6" y="163">Arum</text><text x="206" y="218">Selat Qasim</text></g>
+      <g font-family="Barlow,sans-serif" font-weight="600" font-size="11.500" fill="#17130d" ${halo} stroke-width="2.600">${CITY.map(([x, y, n]) => (capital.includes(n) ? `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" stroke="#17130d" stroke-width="1.200" fill="#fff"/>` : `<circle cx="${x}" cy="${y}" r="2.600" stroke="#17130d" stroke-width="1.200" fill="#fff"/>`) + `<text x="${x + 6}" y="${y + 4}">${n}</text>`).join('')}</g>
+      <g transform="translate(186 103)"><path d="M0 0V-15" stroke="#2b1008" stroke-width="1.400"/><path d="M0-15l12 4-12 4z" fill="#c0281b" stroke="#5c0f08" stroke-width=".7"/><circle r="2.400" fill="#c0281b" stroke="#fff" stroke-width=".8"/><text x="6" y="6" font-family="Barlow,sans-serif" font-weight="700" font-size="11.500" fill="#a51d12" ${halo} stroke-width="2.600">Pos 04</text></g>
+      <g transform="translate(26 196)" fill="#2b2418" stroke="#2b2418" stroke-width=".6"><circle r="11" fill="none"/><path d="M0-15L3 0H-3z"/><path d="M0 15L3 0H-3zM-15 0L0-3V3zM15 0L0-3V3z" fill="#f3ead2"/><text y="-17" text-anchor="middle" font-size="9" stroke="none" font-family="Old Standard TT,serif" font-weight="700">U</text></g>
+      <g transform="translate(300 212)" font-family="Barlow,sans-serif" font-size="8" fill="#2b2418"><path d="M0 0h50" stroke="#2b2418" stroke-width="3.400"/><path d="M13 0h12M38 0h11" stroke="#f3ead2" stroke-width="2"/><text y="-4">0</text><text x="36" y="-4">100 km</text></g></g></svg></div>
+      <button class="btn" data-peta>${mapBig ? 'Kecilkan peta' : 'Perbesar peta'}</button></div>
+      ${Object.entries(COUNTRIES).map(([c, v]) => `<div class="rule kota${mapSel === c ? ' on' : ''}" style="--c:${v.col}" data-mapc="${c}" data-k="c_${c}" data-label="Kota ${c}"><span class="lambang">${emblem(c)}</span><span><b>${c}</b> ${c === 'Kestrana' && l >= 5 ? act('tolak') : ''}<br>${v.cities.join(', ')}</span></div>`).join('')}`;
   }
   function renderRulebook() {
     const l = lvl(), b = $('rb-body');
     document.querySelectorAll('[data-rbtab]').forEach(x => x.classList.toggle('on', +x.dataset.rbtab === rbTab));
     if (rbTab === 0) {
-      const list = RULES.filter(r => r[0] <= l), c = T && !T.done ? T.checked : {}, n = Object.keys(c).length;
-      b.innerHTML = `<div class="cek-top"><span>${T && !T.done ? `<b>${n}</b> dari ${list.length} sudah dicocokkan` : 'Tercentang saat data dicocokkan'}</span><button class="btn" data-hint${T && !T.done && !T.hinted ? '' : ' disabled'}>Petunjuk Rp${HINT} rb</button></div>`
-        + list.map((r, i) => `<div class="rule cek ${c[r[1]] || ''}" data-k="${r[1]}" data-label="Aturan">${i + 1}. ${r[2]} ${act(r[3])}</div>`).join('');
+      const list = RULES.filter(r => r[0] <= l), c = T && !T.done ? T.checked : {}, free = T && !T.done && !T.hinted;
+      b.innerHTML = list.map((r, i) => `<div class="rule cek ${c[r[1]] || ''}" data-k="${r[1]}" data-label="Aturan"><b class="no">${i + 1}</b><span>${r[2]}</span>${act(r[3])}${c[r[1]] ? `<em>${c[r[1]] === 'ya' ? 'sesuai' : 'tidak cocok!'}</em>` : ''}</div>`).join('')
+        + `<div class="tanya-pengawas"><span>Bingung? Pengawas bisa menunjuk aturan yang dilanggar.</span><button class="btn" data-hint${free ? '' : ' disabled'}>Petunjuk Rp${HINT} rb</button></div>`;
     }
     else if (rbTab === 1) b.innerHTML = mapHtml(l);
     else if (rbTab === 2) b.innerHTML = `<div class="rule" data-k="sample" data-label="Contoh cap asli" style="display:flex;gap:12px;align-items:center"><div style="width:84px;flex:none">${seal(1, 'LINTANG').replace('class="seal"', '')}</div><div><b>Cap asli</b><br>Bintang penuh, tulisan LINTANG, dan bintang menyala di lampu UV.</div></div>`
@@ -816,7 +832,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function addDoc(html, { x, y, slot, delay = 20 } = {}) {
     const box = document.createElement('div'); box.innerHTML = html.trim(); const el = box.firstElementChild;
-    table.append(el); el.style.zIndex = ++Z; el._rot = +(Math.random() * 2.6 - 1.3).toFixed(2); hydrate(el);
+    table.append(el); el.style.zIndex = ++Z; el._rot = +(Math.random() * 2.6 - 1.3).toFixed(2); el.style.setProperty('--lp', `${R(100)}% ${R(100)}%`); hydrate(el);
     const drop = () => { if (!el.isConnected) return; if (x === undefined) { const m = el._home || (el._home = null, layout(docsOnDesk()).get(el)); setPos(el, m[0], m[1]); } else setPos(el, x, y); };
     if (slot) {
       el.style.opacity = 0; el._x = -el.offsetWidth; el._y = Math.round(table.clientHeight * .34); transform(el);
@@ -1230,9 +1246,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', e => {
     if (suppressClick) { suppressClick = false; return; }
     if (e.target.closest('[data-hint]')) return hint();
+    if (e.target.closest('[data-peta]')) { mapBig = !mapBig; renderRulebook(); if (mapBig) { const g = document.querySelector('.peta-geser'); g.scrollLeft = (g.scrollWidth - g.clientWidth) * .4; } return sfx('paper'); }
     const a = e.target.closest('[data-ask]'); if (a) return ask(a.dataset.ask);
     if (!e.target.closest('#ask-menu,#btn-ask')) $('ask-menu').hidden = true;
-    const mc = e.target.closest('[data-mapc]'); if (mc && !inspOn) { mapSel = mc.dataset.mapc; const y = $('rb-body').scrollTop; renderRulebook(); $('rb-body').scrollTop = y; return sfx('paper'); }
+    const mc = e.target.closest('[data-mapc]'); if (mc && !inspOn) { mapSel = mc.dataset.mapc; const y = $('rb-body').scrollTop; const gx = document.querySelector('.peta-geser')?.scrollLeft || 0; renderRulebook(); $('rb-body').scrollTop = y; const g2 = document.querySelector('.peta-geser'); if (g2) g2.scrollLeft = gx; return sfx('paper'); }
     const br = e.target.closest('[data-bribe]');
     if (br) { if (T?.done) return; if (br.dataset.bribe === 'take') { G.cash += 40; G.sus++; setStatus('Rp40 rb masuk ke saku Anda.', 'err'); sfx('coin'); } else { setStatus('Amplop dikembalikan.', 'ok'); sfx('paper'); } br.closest('.doc').remove(); renderTabs(); return updateHUD(); }
     if (inspOn && T && !T.done && !paused) { const el = e.target.closest('[data-k]'); if (el) pick(el); }
@@ -1304,7 +1321,7 @@ document.addEventListener('DOMContentLoaded', () => {
       bar('Menyalakan lampu loket', 15);
       if (!(await People.init())) throw 0;
       await Scene.init();
-      const art = ['kayu', 'kulit', 'kertas', 'beton', 'aula', 'trim', 'loket', 'crt', 'alas', 'key_krem', 'key_hijau', 'key_merah', 'key_hitam', 'key_kuning', 'cap_ok', 'cap_tolak', 'cap_tahan', 'buku', 'telepon', 'kopi', innerWidth < innerHeight ? 'malam_hp' : 'malam']; let got = 0;
+      const art = ['kayu', 'kulit', 'kertas', 'beton', 'aula', 'trim', 'loket', 'crt', 'alas', 'key_krem', 'key_hijau', 'key_merah', 'key_hitam', 'key_kuning', 'cap_ok', 'cap_tolak', 'cap_tahan', 'buku', 'telepon', 'kopi', 'lusuh', 'pengaman', 'peta', innerWidth < innerHeight ? 'malam_hp' : 'malam']; let got = 0;
       await Promise.all(art.map(n => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => { bar('Menata meja', 30 + ++got / art.length * 65); r(); }; i.src = `img/${n}.webp`; })));
       bar('Membuka pos', 100); updateHUD(); home(); requestAnimationFrame(loop); $('boot').classList.add('done');
     } catch (err) { if (err) console.error(err); $('boot-msg').textContent = 'Browser ini tidak menyediakan WebGL. Aktifkan akselerasi perangkat keras atau buka di Chrome, Edge, atau Firefox terbaru.'; }
